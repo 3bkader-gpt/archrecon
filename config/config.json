@@ -1,0 +1,162 @@
+{
+  "httpx_ports": "80,443,8000,8008,8080,8081,8443,3000,5000,5001,9000,9001,50051",
+  "httpx_rate_limit": 80,
+  "httpx_threads": 50,
+  "httpx_timeout": 6,
+  "httpx_max_duration": 1800,
+  "max_subs_per_program": 2500,
+  "programs_per_nightly_run": 15,
+  "inter_program_sleep": 5,
+  "subfinder_timeout": 70,
+  "passive_api_sources": true,
+  "hot_watch": {
+    "top_paid_programs": 18,
+    "interval_hours": 3,
+    "diff_enrichment_max_hosts": 25
+  },
+  "keywords": {
+    "env":     ["dev", "development", "staging", "stg", "stage", "uat", "sit", "qa", "test", "testing", "sandbox", "sbx", "preprod", "pre-prod", "preprod2", "demo", "beta", "internal", "intranet", "corp", "old", "legacy", "backup", "alpha", "rc", "tmp", "temp", "acc", "acceptance", "feature", "next", "v1", "v2", "v3", "new"],
+    "admin":   ["admin", "administrator", "panel", "cpanel", "plesk", "manager", "console", "dashboard", "cms", "wp-admin", "login", "signin", "sso", "auth", "oauth", "saml", "idp", "keycloak", "adfs", "portal"],
+    "infra":   ["jenkins", "gitlab", "gitea", "jira", "confluence", "kibana", "grafana", "prometheus", "sonar", "sonarqube", "nexus", "artifactory", "sentry", "rancher", "portainer", "harbor", "n8n", "airflow", "superset", "metabase", "phpmyadmin", "adminer", "swagger", "openapi", "api-docs", "graphiql", "zipkin", "jaeger", "ci", "cd", "build", "deploy"],
+    "api":     ["api", "rest", "graphql", "grpc", "gateway", "apigw", "internal-api", "private-api", "public-api", "ws", "mqtt", "backend", "be", "svc", "service", "micro", "gateway-api"]
+  },
+  "weights": {
+    "env": 30,
+    "admin": 25,
+    "infra": 22,
+    "api": 8,
+    "status_auth_wall": 15,
+    "status_5xx": 12,
+    "title_interesting": 18,
+    "tech_interesting": 10,
+    "nonstandard_port": 10,
+    "json_api": 4,
+    "status_200": 3
+  },
+  "interesting_tech": ["jenkins", "tomcat", "jboss", "weblogic", "websphere", "swagger", "kibana", "grafana", "sonar", "nexus", "artifactory", "phpmyadmin", "adminer", "keycloak", "gitlab", "gitea", "nacos", "apollo", "consul", "etcd", "minio", "drupal", "joomla", "struts", "spring boot", "php/5", "apache/2.2", "iis/7", "iis/8", "express", "django", "flask", "laravel"],
+  "interesting_titles": ["admin", "dashboard", "login", "sign in", "panel", "console", "jenkins", "gitlab", "kibana", "grafana", "jira", "confluence", "manager", "gateway", "swagger", "api", "index of", "test page", "welcome to nginx", "iis windows", "tomcat"],
+  "llm_batch_size": 30,
+  "llm_max_batches": 6,
+  "ranking": {
+    "ai_boost_multiplier": 4,
+    "ai_exploration_factor": 0.5,
+    "ai_min_confidence": 0.5,
+    "max_targets_per_program": 4,
+    "dedup_by_root_asset": true
+  },
+  "telegram_max_chars": 3500,
+  "deepdive": {
+    "top_hosts": 100,
+    "js_max_files_per_host": 12,
+    "js_max_bytes": 300000,
+    "archive_domains_per_program": 3,
+    "archive_max_urls_per_domain": 2000,
+    "archive_probe_max_per_domain": 120,
+    "visual_max_hosts": 20,
+    "bucket_max_candidates_per_program": 80,
+    "bucket_max_programs": 30,
+    "smap_max_per_host": 15,
+    "smap_max_bytes": 600000,
+    "params_top_hosts": 8,
+    "params_max_endpoints_per_host": 20,
+    "apis_top_hosts": 30,
+    "asn_max_programs": 3,
+    "asn_max_ips": 512,
+    "bucket_telegram_alerts": false,
+    "bucket_envs": ["dev", "test", "staging", "stg", "uat", "qa", "prod", "production", "backup", "bak", "old", "new", "demo", "internal", "private", "public", "data", "assets", "static", "media", "uploads", "files", "logs", "dump", "archive", "secret", "confidential"]
+  },
+  "ai": {
+    "base_url": "https://api.openai.com/v1/chat/completions",
+    "primary_model": "gpt-4o-mini",
+    "fallback_model": "gpt-4o",
+    "triage_model": "gpt-4o-mini",
+    "triage_fallback_model": "gpt-4o",
+    "triage_base_url": "",
+    "deep_model": "gpt-4o",
+    "deep_fallback_model": "gpt-4o-mini",
+    "deep_base_url": "",
+    "deep_priority_threshold": 7.0,
+    "generate_report_drafts": true,
+    "max_agent_steps": 25,
+    "agent_continuation_enabled": true,
+    "ai_max_assets_per_program": 10,
+    "temperature": 0.35,
+    "max_tokens": 4096,
+    "critic_enabled": true,
+    "critic_model": "gpt-4o",
+    "critic_strict_on_error": false,
+    "max_concurrent_requests": 1,
+    "min_request_interval_s": 0.35,
+    "max_429_retries": 3,
+    "rate_limit_base_delay_s": 2.0,
+    "max_rate_limit_delay_s": 20.0
+  },
+  "execution": {
+    "mode": "unrestricted",
+    "use_bwrap": false,
+    "timeout": 120
+  },
+  "alerts": {
+    "mode": "critical_only",
+    "min_confidence": 0.80,
+    "dedup_hours": 24,
+    "suppress_recon_noise": true,
+    "allow_progress_updates": true,
+    "progress_frequency": 15,
+    "max_alerts_per_hour": 15
+  },
+  "cross_platform": {
+    "enabled": true,
+    "intigriti_enabled": true,
+    "bugcrowd_enabled": true,
+    "bugcrowd_feed_url": "https://raw.githubusercontent.com/arkadiyt/bounty-targets-data/main/data/bugcrowd_data.json"
+  },
+  "scope_watcher": {
+    "boost_24h": 25.0,
+    "boost_48h": 12.0,
+    "notify_on_change": true
+  },
+  "subsidiary_mining": {
+    "enabled": true,
+    "sec_edgar_enabled": false,
+    "cache_ttl_days": 7
+  },
+  "hacktivity": {
+    "enabled": true,
+    "cache_ttl_days": 7,
+    "top_programs": 20
+  },
+  "mobile": {
+    "enabled": true,
+    "max_apk_cache_mb": 350,
+    "max_programs_per_run": 10
+  },
+  "fingerprints": {
+    "shodan_auto_query": false,
+    "fetch_favicon": true,
+    "max_favicon_hosts_per_prog": 12
+  },
+  "iac": {
+    "enabled": true,
+    "max_programs_per_run": 10
+  },
+  "postman": {
+    "enabled": true,
+    "max_collections_per_program": 5,
+    "max_programs_per_run": 10
+  },
+  "opsec": {
+    "tls_impersonation": true,
+    "tls_profiles": ["chrome136", "chrome131", "chrome124", "safari180", "edge101"],
+    "jitter_enabled": true,
+    "jitter_mean_ms": 120,
+    "jitter_std_ms": 60,
+    "jitter_max_ms": 450
+  },
+  "feedback": {
+    "min_calibration_samples": 3,
+    "max_calibration_delta": 20,
+    "queue_min_priority": 4.0,
+    "queue_limit": 50
+  }
+}

@@ -1,0 +1,7 @@
+# ArchRecon Dependencies (2026 Engine)
+# Minimal footprint (< 50MB RAM runtime)
+
+pydantic>=2.5.0
+requests>=2.28.0
+urllib3>=1.26.0
+curl_cffi>=0.7.0

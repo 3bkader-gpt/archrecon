@@ -1,0 +1,17 @@
+{
+  "_comment": "Copy this file to config/auth_sessions.json (chmod 600) and add YOUR OWN test accounts. Keys match a program handle or any root/subdomain. Only test accounts you own and are allowed to use.",
+  "app.example.com": {
+    "cookies": "SESSION_ID=your_value_here; CSRF=other_value",
+    "headers": {
+      "X-Testing": "your-researcher-handle"
+    }
+  },
+  "second-user.example.com": {
+    "user_a": {
+      "cookies": "auth=first_account_value_here"
+    },
+    "user_b": {
+      "cookies": "auth=second_account_value_here"
+    }
+  }
+}

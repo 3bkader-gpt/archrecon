@@ -1,0 +1,40 @@
+# secrets & local accounts
+.env
+*.env
+config/auth_sessions.json
+config/keys.txt
+config/keys_pool.txt
+config/api_keys.json
+*.session
+*.session-journal
+
+# runtime outputs & logs
+run/
+*.log
+*.lock
+*.flag
+.done
+
+# scraped / fetched target datasets
+data/
+*.json
+!config/config.json
+!config/auth_sessions.example.json
+
+# vendor pack runtime files
+ai_hunting_pack/repos/SecretSieve/*.egg-info/
+
+# python & editors
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.ipynb_checkpoints/
+.venv/
+venv/
+.vscode/
+.idea/
+.DS_Store
+
+# compiled binaries
+bin/
