@@ -1,0 +1,28 @@
+ArchRecon
+Copyright (c) 2026 ArchRecon contributors
+Licensed under the MIT License. See LICENSE.
+
+--------------------------------------------------------------------------------
+Third-party components
+--------------------------------------------------------------------------------
+
+SecretSieve
+  Path:      ai_hunting_pack/repos/SecretSieve/
+  Copyright: (c) 3rabDev - https://3rabdev.online
+  License:   MIT
+  License text: ai_hunting_pack/repos/SecretSieve/LICENSE
+
+  SecretSieve is a local-first secret detection CLI. ArchRecon vendors it so that
+  ai/secret_scanner.py and the related tests work offline. The vendored copy is
+  unmodified. It keeps its own license and its own README.
+
+  Upstream project: https://3rabdev.online (SecretSieve)
+
+--------------------------------------------------------------------------------
+
+ArchRecon also calls the external tools subfinder and httpx when they are present
+on PATH. They are not bundled here and are installed separately under their own
+licenses.
+
+The Markdown reports, JSON schemas and example data in this repository are original
+work released under the MIT License.

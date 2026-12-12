@@ -1,7 +1,9 @@
-# ArchRecon Dependencies (2026 Engine)
-# Minimal footprint (< 50MB RAM runtime)
+# ArchRecon dependencies.
+# Exact pins: these versions have wheels for Python 3.10-3.13 on Linux, Windows
+# and macOS. Dependabot opens a pull request when a new version is available.
+# Minimal footprint (< 50MB RAM runtime).
 
-pydantic>=2.5.0
-requests>=2.28.0
-urllib3>=1.26.0
-curl_cffi>=0.7.0
+pydantic==2.14.4
+requests==2.34.2
+urllib3==2.8.0
+curl_cffi==0.17.1

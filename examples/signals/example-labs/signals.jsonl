@@ -1,0 +1,2 @@
+{"url": "https://grafana.lab.example.com", "status_code": 200, "content_type": "text/html", "server": "nginx", "title": "Grafana", "tech": ["Grafana", "Go"], "content_length": 1120, "program": "example-labs", "root_domain": "lab.example.com", "ts": "2026-01-05T02:12:01Z"}
+{"url": "https://lab.example.com", "status_code": 200, "content_type": "text/html", "server": "nginx", "title": "Example Labs", "tech": ["nginx"], "content_length": 5400, "program": "example-labs", "root_domain": "lab.example.com", "ts": "2026-01-05T02:12:02Z"}

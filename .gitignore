@@ -12,6 +12,7 @@ config/api_keys.json
 run/
 *.log
 *.lock
+!requirements.lock
 *.flag
 .done
 
@@ -20,6 +21,7 @@ data/
 *.json
 !config/config.json
 !config/auth_sessions.example.json
+!examples/*.json
 
 # vendor pack runtime files
 ai_hunting_pack/repos/SecretSieve/*.egg-info/

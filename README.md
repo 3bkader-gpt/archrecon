@@ -2,19 +2,20 @@
 
 **A policy-first reconnaissance pipeline that turns public bug bounty scope into a ranked, human-verifiable testing queue.**
 
+[![CI](https://github.com/3bkader-gpt/archrecon/actions/workflows/ci.yml/badge.svg)](https://github.com/3bkader-gpt/archrecon/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/3bkader-gpt/archrecon/actions/workflows/codeql.yml/badge.svg)](https://github.com/3bkader-gpt/archrecon/actions/workflows/codeql.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 It is a reference implementation of a policy-first recon design. Read the
-disclaimer before you run anything.
+[disclaimer](#disclaimer) before you run anything.
 
 ---
 
-## Overview
+## What it does
 
-Bug bounty hunters often test the same handful of programs, and manual recon does
-not scale. ArchRecon is an answer to one question:
+Given hundreds of in-scope programs, ArchRecon answers one question:
 
-> *"Given hundreds of in-scope programs, where should a human look first today?"*
-
-It does four things:
+> *"Where should a human look first today?"*
 
 1. **Collect** programs and scope from public bug bounty sources.
 2. **Recon** only the assets a program's rules allow, at a rate the rules permit.
@@ -26,22 +27,71 @@ lead manually before reporting it.
 
 ---
 
+## Demo output
+
+The demo runs the real stages on synthetic data. It needs no API keys, no
+`subfinder`, no `httpx` and no network access:
+
+```console
+$ python3 scripts/run_demo.py
+[+] Parsed 3 HackerOne programs (2 Paid, 1 VDP, 3 with network domains) -> run/out/targets.jsonl
+    Recon modes: full=1  probe=1  passive-only=1
+
+HANDLE                       TYPE  MODE       BOUNTY   WC  DOMAINS  POLICY
+----------------------------------------------------------------------------------
+example-bank                 PAID  full            0    1        2  allowed
+example-labs                 PAID  passive         0    1        1  forbidden
+example-shop                 VDP   probe           0    1        1  restricted
+
+[+] 10 hosts scored -> run/out/potential.jsonl
+[+] Top 10 -> run/out/potential_report.md & run/out/top_targets.txt
+      88  https://admin.staging.target.example             env:staging, admin:admin, auth-wall:401(bypass-candidate)
+      83  https://jenkins.internal.target.example          env:internal, infra:jenkins, title:dashboard
+      59  https://api-staging.target.example               env:staging, api:api, json-api
+      53  https://grafana.lab.example.com                  infra:grafana, title:grafana, tech:grafana
+      43  https://dev.shop.example.com                     env:dev, tech:laravel
+      13  https://shop.example.com                         tech:laravel
+      12  https://checkout.shop.example.com                server-error:500
+       3  https://target.example
+       3  https://lab.example.com
+     -20  https://vpn.target.example                       auth-wall:403(bypass-candidate), fp:waf-bot-challenge
+
+[*] First run: baseline saved with 10 hosts (no alerts)
+[+] 1 change(s) -> run/out/changes.md
+
+$ cat run/out/changes.md
+# Change Report
+
+- **new_host** [example-bank] https://new-portal.target.example — status=200 title='Internal Portal - Preview'
+```
+
+Input: three synthetic programs with `allowed`, `restricted` and `forbidden`
+automation policies. Output: a ranked queue, a change report, and the policy mode
+that each program got. The example data lives in [`examples/`](examples).
+
+---
+
 ## Architecture
 
 The core is a linear, checkpointed pipeline. Each stage writes a file that the next
 stage reads, so a stage can be re-run alone and a failed run resumes where it stopped.
 
-```
-sources/*.py        →  data/*_programs.json      raw program + scope data
-      ↓
-pipeline/parse_targets.py   →  run/out/targets.jsonl
-      ↓                        normalise scope, parse RoE, set automation policy
-pipeline/recon.py           →  run/recon/<handle>/signals.jsonl
-      ↓                        subfinder + httpx, rate-limited, scope-checked
-pipeline/rank_targets.py    →  run/out/potential_report.md
-      ↓                        heuristic score + optional LLM re-rank
-pipeline/diff_monitor.py    →  run/out/changes.md (+ optional Telegram alert)
-                                 compare against the previous snapshot
+```mermaid
+flowchart TD
+    S["Public scope sources<br/>HackerOne · Intigriti · Bugcrowd"] --> P1["<b>Stage 1 · parse_targets</b><br/>normalise scope · parse policy text<br/>classify automation · extract rate limit"]
+    P1 --> G{"Fail-closed policy gate<br/>allowed · restricted · unknown · forbidden"}
+    G -->|allowed| R1["<b>Stage 2 · recon</b><br/>subfinder + httpx<br/>policy rate limit enforced"]
+    G -->|restricted / unknown| R2["<b>Stage 2 · recon</b><br/>probe mode<br/>active checks dry-run only"]
+    G -->|forbidden| R3["Passive discovery only<br/>no requests to the target"]
+    R1 --> RK
+    R2 --> RK
+    R3 --> RK
+    RK["<b>Stage 3 · rank_targets</b><br/>heuristic score<br/>+ optional AI triage (critic gate, FP filter)"]
+    RK --> Q[("Ranked queue<br/>run/out/potential_report.md")]
+    Q --> M["<b>Stage 4 · diff_monitor</b><br/>compare with last snapshot"]
+    M --> N["changes.md<br/>+ optional Telegram alert"]
+    Q --> DD["Deep-dive modules<br/>JS · sourcemaps · cloud · mobile · IaC · Postman"]
+    DD --> Q
 ```
 
 ### Stage 1 — `parse_targets`
@@ -104,70 +154,93 @@ guidance is stripped from the model output before it is shown.
 
 ### Fail-closed safety design
 
-The safety model is the interesting part of this project:
+The safety model is the interesting part of this project. In short:
 
 * **Policy gate before action.** `common.check_action_policy()` decides if an action
-  is allowed. `forbidden` programs are blocked for every active action. `restricted`
-  and `unknown` programs are dry-run for workflow probes unless explicitly opted in.
-* **Scope check before first request.** A host must match the program scope and must
-  not match an out-of-scope entry. Exact in-scope hosts win over broad wildcard
-  exclusions.
-* **No private-network probing.** Hosts that are private, loopback, link-local,
-  CGNAT or reserved, or that resolve to such an address, are blocked.
-* **Policy rate limits win.** An explicit limit in the program policy lowers the
-  scanner rate. A global config value cannot raise it.
-* **Discovery, not exploitation.** The pipeline collects evidence. It does not
-  submit anything, and it does not claim a vulnerability without human review.
+  is allowed. `forbidden` programs are blocked for every active action.
+* **Scope check before the first request.** A host must match the program scope and
+  must not match an out-of-scope entry.
+* **No private-network probing.** Private, loopback, link-local, CGNAT and reserved
+  addresses are blocked.
+* **Policy rate limits win.** A program limit lowers the scanner rate. A global
+  config value cannot raise it.
+* **Discovery, not exploitation.** The pipeline collects evidence and never submits.
+
+The full reasoning, the failure modes it defends against, and the trade-offs are in
+[`docs/policy-first-design.md`](docs/policy-first-design.md).
 
 ---
 
 ## Tech stack & requirements
 
-* **Python 3.10+** (tested on 3.10 to 3.13), standard library plus:
+* **Python 3.10+** (CI tests 3.10–3.13 on Ubuntu, Windows and macOS), standard
+  library plus:
   * `requests` — HTTP client
   * `pydantic` — typed AI handoff schemas
   * `urllib3` — transport tuning
   * `curl_cffi` — browser TLS fingerprint impersonation for the optional OPSEC mode
-* **External tools on `PATH`:**
+* **External tools on `PATH`** for a live recon run:
   * `subfinder` — subdomain discovery
   * `httpx` — HTTP probing
 * **Optional:** an OpenAI-compatible LLM endpoint for AI triage. Without it, the
   pipeline runs on heuristics only.
 * **Optional:** a compiled **ArchHunter** runtime for the Go DFD bridge. ArchHunter
-  is a separate project and is **not** part of this repository. See
-  [Scope](#scope-of-this-repository).
+  is a separate project and is **not** part of this repository.
 
 ---
 
 ## Quick start
 
+### 1. Install
+
 ```bash
-git clone https://github.com/<your-account>/archrecon.git
+git clone https://github.com/3bkader-gpt/archrecon.git
 cd archrecon
 
-python3 -m venv .venv && . .venv/bin/activate
+python3 -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-
-cp .env.example .env
-cp config/auth_sessions.example.json config/auth_sessions.json   # optional
-$EDITOR .env
 ```
 
-Run the pipeline stages in order:
+### 2. Try it offline (no keys, no tools, no network)
 
 ```bash
-python3 sources/h1_client.py             # or any other source in sources/
-python3 pipeline/parse_targets.py
-python3 pipeline/recon.py --handle target-handle
-python3 pipeline/rank_targets.py
-python3 pipeline/diff_monitor.py --notify
+python3 scripts/run_demo.py
 ```
+
+This runs stages 1, 3 and 4 on the synthetic data in `examples/`. It writes
+`run/out/potential_report.md` and `run/out/changes.md`. Read those two files. They
+show the ranked queue and the change report.
+
+On Windows, use `python` in place of `python3`.
+
+### 3. Run it on live scope
+
+You need HackerOne API credentials for the collector. Add them to `.env`:
+
+```bash
+cp .env.example .env             # Windows PowerShell: Copy-Item .env.example .env
+# then set H1_USERNAME and H1_TOKEN in .env
+```
+
+Then run the stages in order:
+
+```bash
+python3 sources/h1_client.py                    # or any other source in sources/
+python3 pipeline/parse_targets.py               # stage 1: scope + policy
+python3 pipeline/recon.py --handle example-bank # stage 2: needs subfinder + httpx
+python3 pipeline/rank_targets.py                # stage 3: ranked queue
+python3 pipeline/diff_monitor.py --notify       # stage 4: changes + alert
+```
+
+`recon.py` stops with a clear message if `subfinder` or `httpx` is missing. Install
+both before stage 2. Stage 3 and stage 4 also run on signals you already have.
 
 Run one deep-dive module on the top hosts:
 
 ```bash
 python3 deepdive/deepdive.py --sourcemaps --top 25
-python3 deepdive/deepdive.py --cloud --programs target-handle
+python3 deepdive/deepdive.py --cloud --programs example-bank
 ```
 
 Run the full test suite:
@@ -177,8 +250,8 @@ python3 tests/run_all.py
 ```
 
 The nightly scripts (`scripts/run_nightly.sh`, `scripts/overnight.sh`,
-`scripts/hot_watch.sh`) wrap the same stages for a cron job. They expect a Linux
-host with the tools above and a populated `.env`.
+`scripts/hot_watch.sh`) wrap the same stages for a cron job. They are bash scripts
+for a Linux host with the tools above and a populated `.env`.
 
 ---
 
@@ -210,8 +283,10 @@ archrecon/
 ├── deepdive/              focused attack-surface modules
 ├── ai/                    LLM client, agent loop, critic gate, FP filters, memory
 ├── notify/                Telegram sender
+├── examples/              synthetic programs and signals for the offline demo
+├── docs/                  design notes
 ├── config/                config.json, example auth sessions, wordlists
-├── scripts/               nightly, overnight and deploy helpers
+├── scripts/               demo runner, nightly, overnight and deploy helpers
 ├── tests/                 17-phase unittest suite
 └── ai_hunting_pack/repos/SecretSieve/   vendored third-party secret scanner (MIT)
 ```
@@ -221,16 +296,43 @@ data and secrets and are never part of this repository.
 
 ---
 
+## Known limitations
+
+* **Stage 2 needs Go tools.** `recon.py` requires `subfinder` and `httpx` on `PATH`.
+  The demo skips stage 2 and uses saved signals, so you can try the rest first.
+* **No packaged CLI.** There is no PyPI package and no `archrecon` command. You run
+  the stage scripts from the repository root.
+* **Linux-first automation.** The nightly and watch scripts are bash and expect a
+  Linux host. On Windows, run the stages by hand or use WSL.
+* **Heuristics by default.** AI triage is optional. Without an endpoint the ranking
+  is keyword and signal based, which is fast but shallow.
+* **Local, single-user state.** State lives in SQLite and JSON files under `run/`.
+  There is no server mode, no multi-tenant support and no web UI.
+* **ArchHunter bridge is inert.** `pipeline/arch_dfd.py` needs a sibling ArchHunter
+  checkout or a compiled runtime. Neither is included here.
+* **Leads, not findings.** No stage confirms a vulnerability, and nothing is ever
+  submitted to a program automatically.
+* **Scope data ages.** Program scope and policy text change. Re-run stage 1 before
+  you trust a queue from an older snapshot.
+
+---
+
+## Third-party attribution
+
+* **SecretSieve** — vendored under `ai_hunting_pack/repos/SecretSieve/` (MIT,
+  Copyright © 3rabDev, https://3rabdev.online). It keeps its own `LICENSE` file.
+  See [`NOTICE`](NOTICE) for details.
+
+---
+
 ## Scope of this repository
 
 * **ArchRecon** (this repository) is the Python pipeline described above.
 * **ArchHunter** is a separate Go project: the DFD and trust-boundary hypothesis
   engine plus its skill library. It is *not* included here. The bridge in
   `pipeline/arch_dfd.py` finds a sibling `ArchHunter` checkout or a compiled
-  `bin/archhunter-runtime` and does nothing when neither exists. To publish
-  ArchHunter, prepare it as its own separate release.
-* **SecretSieve** is vendored third-party code under
-  `ai_hunting_pack/repos/SecretSieve/` and keeps its own license.
+  `bin/archhunter-runtime` and does nothing when neither exists.
+* **SecretSieve** is vendored third-party code and keeps its own license.
 
 ---
 

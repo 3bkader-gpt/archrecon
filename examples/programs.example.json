@@ -1,0 +1,76 @@
+[
+  {
+    "handle": "example-bank",
+    "name": "Example Bank",
+    "url": "https://hackerone.com/example-bank",
+    "state": "public_mode",
+    "offers_bounties": true,
+    "gold_standard_safe_harbor": true,
+    "policy": "We welcome research on the assets in scope. Automated scanning is permitted. Keep automated tooling at a rate of 2 requests per second or lower. Do not test accounts that are not yours. Submit one report per issue.",
+    "structured_scopes": [
+      {
+        "asset_type": "WILDCARD",
+        "asset_identifier": "*.target.example",
+        "eligible_for_bounty": true,
+        "eligible_for_submission": true,
+        "max_severity": "critical",
+        "instruction": "Production and staging hosts in this domain."
+      },
+      {
+        "asset_type": "URL",
+        "asset_identifier": "https://api.target.example",
+        "eligible_for_bounty": true,
+        "eligible_for_submission": true,
+        "max_severity": "critical"
+      },
+      {
+        "asset_type": "URL",
+        "asset_identifier": "https://legacy.target.example",
+        "eligible_for_bounty": false,
+        "eligible_for_submission": false
+      }
+    ]
+  },
+  {
+    "handle": "example-shop",
+    "name": "Example Shop (VDP)",
+    "url": "https://hackerone.com/example-shop",
+    "state": "public_mode",
+    "offers_bounties": false,
+    "gold_standard_safe_harbor": false,
+    "policy": "This is a vulnerability disclosure program with no rewards. Heavy automated scanning is not allowed. Automated testing is permitted only at a rate of 1 request per second, and must stay non-destructive. No denial of service testing.",
+    "structured_scopes": [
+      {
+        "asset_type": "URL",
+        "asset_identifier": "https://shop.example.com",
+        "eligible_for_bounty": false,
+        "eligible_for_submission": true,
+        "max_severity": "high"
+      },
+      {
+        "asset_type": "WILDCARD",
+        "asset_identifier": "*.shop.example.com",
+        "eligible_for_bounty": false,
+        "eligible_for_submission": true
+      }
+    ]
+  },
+  {
+    "handle": "example-labs",
+    "name": "Example Labs",
+    "url": "https://hackerone.com/example-labs",
+    "state": "public_mode",
+    "offers_bounties": true,
+    "gold_standard_safe_harbor": false,
+    "policy": "Do not run automated scanners against any asset in this program. Manual testing only. Reports must include clear reproduction steps.",
+    "structured_scopes": [
+      {
+        "asset_type": "WILDCARD",
+        "asset_identifier": "*.lab.example.com",
+        "eligible_for_bounty": true,
+        "eligible_for_submission": true,
+        "max_severity": "high"
+      }
+    ]
+  }
+]
