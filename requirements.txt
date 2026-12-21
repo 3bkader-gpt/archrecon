@@ -5,5 +5,5 @@
 
 pydantic==2.14.4
 requests==2.34.2
-urllib3==2.8.0
+urllib3==2.8.1
 curl_cffi==0.17.1
